@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Package, ShoppingCart, Truck, AlertTriangle, TrendingUp, BarChart3, LogOut, Menu, X } from 'lucide-react';
 import InventoryPage from '../Inventory/InventoryPage';
+import OrdersPage from '../Orders/OrdersPage';
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -267,16 +268,18 @@ export default function Dashboard() {
 
           {activeTab === 'inventory' && <InventoryPage />}
 
-          {activeTab !== 'overview' && activeTab !== 'inventory' && (
-            <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-              <Package className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Section
-              </h3>
-              <p className="text-gray-600">
-                This section will contain {activeTab} management interface
-              </p>
-            </div>
+          {activeTab === 'orders' && <OrdersPage />}
+
+          {activeTab !== 'overview' && activeTab !== 'inventory' && activeTab !== 'orders' && (
+    <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+      <Package className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+      <h3 className="text-xl font-semibold text-gray-900 mb-2">
+        {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Section
+      </h3>
+      <p className="text-gray-600">
+        This section will contain {activeTab} management interface
+      </p>
+    </div>
           )}
         </main>
       </div>

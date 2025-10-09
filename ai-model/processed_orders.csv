@@ -1,0 +1,7 @@
+product_id,date,quantity_sold,price,warehouse,day_of_week,month,season,is_holiday
+68e75f8b0ea8766d2eb29636,2025-10-09 07:08:59.495,2,75000,WH1,Thursday,10,Autumn,False
+68e75f8b0ea8766d2eb29637,2025-10-09 07:08:59.495,1,129000,WH1,Thursday,10,Autumn,False
+68e75f8b0ea8766d2eb29638,2025-10-09 07:08:59.496,5,499,WH1,Thursday,10,Autumn,False
+68e75f8b0ea8766d2eb29638,2025-10-09 10:43:07.844,5,499,WH1,Thursday,10,Autumn,False
+68e75f8b0ea8766d2eb29638,2025-10-09 10:44:08.745,3,499,WH1,Thursday,10,Autumn,False
+68e75f8b0ea8766d2eb2963a,2025-10-09 10:44:08.745,3,20,WH1,Thursday,10,Autumn,False

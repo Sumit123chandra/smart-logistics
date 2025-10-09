@@ -188,8 +188,12 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
+    // Generate a unique order number
+const orderNumber = `ORD-${Date.now()}`;
+
     // Create order
     const order = await Order.create({
+      orderNumber,
       customer: req.user._id,
       items: orderItems,
       totalAmount,

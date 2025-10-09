@@ -1,76 +1,68 @@
-# ai-model/prepare_data.py
-
-import pandas as pd
-import pymongo
-import os
-from datetime import datetime
-
-# Load MongoDB URI from .env file
 from dotenv import load_dotenv
-load_dotenv(os.path.join('..', 'backend', '.env'))
-mongo_uri = os.getenv('MONGODB_URI')
+import os
+from pymongo import MongoClient
+import pandas as pd
 
-if not mongo_uri:
-    raise ValueError("MONGODB_URI not found in backend/.env file.")
+# -------------------------
+# Load environment variables
+# -------------------------
+load_dotenv()
+MONGODB_URI = os.getenv("MONGODB_URI")
+DB_NAME = os.getenv("DB_NAME")
 
-def fetch_data_and_prepare_dataset():
-    try:
-        client = pymongo.MongoClient(mongo_uri)
-        db = client.get_database() # This will get the database from the URI
-        orders_collection = db['orders'] # Assuming your collection is 'orders'
+# -------------------------
+# Connect to MongoDB
+# -------------------------
+client = MongoClient(MONGODB_URI)
+db = client[DB_NAME]
 
-        print("Fetching data from MongoDB...")
+# -------------------------
+# Fetch orders
+# -------------------------
+orders = db.orders.find()  # replace 'orders' with your orders collection
 
-        # Aggregate orders by date and product to get total quantity sold
-        pipeline = [
-            {
-                '$unwind': '$items'
-            },
-            {
-                '$group': {
-                    '_id': {
-                        'date': {
-                            '$dateToString': {
-                                'format': '%Y-%m-%d',
-                                'date': '$createdAt'
-                            }
-                        },
-                        'productId': '$items.product'
-                    },
-                    'total_quantity': {
-                        '$sum': '$items.quantity'
-                    }
-                }
-            },
-            {
-                '$sort': {
-                    '_id.date': 1
-                }
-            }
-        ]
+# Convert to DataFrame
+df = pd.DataFrame(list(orders))
+print("Total orders fetched:", len(df))
+print(df.head())
 
-        data = list(orders_collection.aggregate(pipeline))
+# -------------------------
+# Flatten order items
+# -------------------------
+records = []
+for _, row in df.iterrows():
+    for item in row['items']:
+        records.append({
+            'product_id': item['product'],   
+            'date': row['createdAt'],        
+            'quantity_sold': item['quantity'],
+            'price': item['price'],
+            'warehouse': row.get('warehouse', 'WH1')  
+        })
 
-        # Convert to pandas DataFrame
-        df = pd.DataFrame(data)
-        df['date'] = df['_id'].apply(lambda x: x['date'])
-        df['productId'] = df['_id'].apply(lambda x: x['productId'])
-        df['total_quantity'] = df['total_quantity']
-        df = df.drop(columns=['_id'])
+df_products = pd.DataFrame(records)
+df_products['date'] = pd.to_datetime(df_products['date'])
 
-        print("Data fetched successfully. Preparing dataset...")
+# -------------------------
+# Add features for AI
+# -------------------------
+def get_season(month):
+    if month in [3,4,5]: return 'Spring'
+    if month in [6,7,8]: return 'Summer'
+    if month in [9,10,11]: return 'Autumn'
+    return 'Winter'
 
-        # Save to a CSV file
-        output_path = 'demand_data.csv'
-        df.to_csv(output_path, index=False)
+df_products['day_of_week'] = df_products['date'].dt.day_name()
+df_products['month'] = df_products['date'].dt.month
+df_products['season'] = df_products['month'].apply(get_season)
+df_products['is_holiday'] = False  # later can integrate real holiday API
 
-        print(f"Dataset saved to {output_path}")
+print("Processed data for AI:")
+print(df_products.head())
 
-    except Exception as e:
-        print(f"An error occurred: {e}")
-        return None
-    finally:
-        client.close()
 
-if __name__ == '__main__':
-    fetch_data_and_prepare_dataset()
+# -------------------------
+# Save processed data to CSV for training
+# -------------------------
+df_products.to_csv("processed_orders.csv", index=False)
+print("Processed data saved to processed_orders.csv")
