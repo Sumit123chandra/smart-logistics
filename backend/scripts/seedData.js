@@ -1,94 +1,71 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
+const Order = require('../models/Order');
 const Product = require('../models/Product');
 const User = require('../models/User');
 
 dotenv.config();
+ // Load .env from backend root
 
-const seedProducts = async () => {
+const seedOrders = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
-    console.log('MongoDB Connected');
+    console.log('✅ MongoDB Connected');
 
-    // Get a user to be the supplier
-    let supplier = await User.findOne({ role: 'supplier' });
-    if (!supplier) {
-      supplier = await User.create({
-        name: 'Default Supplier',
-        email: 'supplier@test.com',
+    // Get or create a retailer user
+    let retailer = await User.findOne({ role: 'retailer' });
+    if (!retailer) {
+      retailer = await User.create({
+        name: 'Default Retailer',
+        email: 'retailer@test.com',
         password: 'test123',
-        role: 'supplier'
+        role: 'retailer'
       });
     }
 
-    // Sample products
-    const products = [
-      {
-        name: 'Laptop Dell XPS 13',
-        sku: 'LAP001',
-        category: 'Electronics',
-        description: 'High performance laptop',
-        price: 75000,
-        quantity: 50,
-        minStockLevel: 10,
-        supplier: supplier._id,
-        unit: 'pcs'
-      },
-      {
-        name: 'iPhone 15 Pro',
-        sku: 'PHN001',
-        category: 'Electronics',
-        description: 'Latest iPhone model',
-        price: 129000,
-        quantity: 30,
-        minStockLevel: 5,
-        supplier: supplier._id,
-        unit: 'pcs'
-      },
-      {
-        name: 'Cotton T-Shirt',
-        sku: 'CLO001',
-        category: 'Clothing',
-        description: 'Premium cotton t-shirt',
-        price: 499,
-        quantity: 200,
-        minStockLevel: 50,
-        supplier: supplier._id,
-        unit: 'pcs'
-      },
-      {
-        name: 'Rice 25kg',
-        sku: 'FOOD001',
-        category: 'Food',
-        description: 'Basmati rice premium quality',
-        price: 1500,
-        quantity: 8,
-        minStockLevel: 20,
-        supplier: supplier._id,
-        unit: 'kg'
-      },
-      {
-        name: 'Paracetamol 500mg',
-        sku: 'MED001',
-        category: 'Medicine',
-        description: 'Pain relief tablets',
-        price: 20,
-        quantity: 500,
-        minStockLevel: 100,
-        supplier: supplier._id,
-        unit: 'box'
-      }
-    ];
+    // Get all products
+    const products = await Product.find();
+    if (products.length === 0) {
+      console.log('⚠️ No products found. Please seed products first.');
+      process.exit(1);
+    }
 
-    await Product.deleteMany({}); // Clear existing
-    await Product.insertMany(products);
+    // Clear existing orders
+    await Order.deleteMany({});
+    console.log('🧹 Cleared existing orders.');
 
-    console.log('✅ Sample products added!');
+    // Generate 50 sample orders
+    const orders = [];
+    for (let i = 0; i < 50; i++) {
+      const randomProduct = products[Math.floor(Math.random() * products.length)];
+      const quantity = Math.floor(Math.random() * 5) + 1;
+
+      const totalAmount = randomProduct.price * quantity;
+
+      orders.push({
+        retailer: retailer._id,
+        items: [
+          {
+            product: randomProduct._id,
+            quantity,
+            price: randomProduct.price,
+          },
+        ],
+        totalAmount,
+        status: ['pending', 'shipped', 'delivered'][Math.floor(Math.random() * 3)],
+        createdAt: new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000), // random past 30 days
+      });
+    }
+
+    // Insert orders into DB
+    await Order.insertMany(orders);
+    console.log(`✅ ${orders.length} sample orders added!`);
+
     process.exit(0);
   } catch (error) {
-    console.error('Error:', error);
+    console.error('❌ Error seeding orders:', error);
     process.exit(1);
   }
 };
 
-seedProducts();
+seedOrders();

@@ -1,77 +1,86 @@
+// backend/scripts/seedOrders.js
+
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
-const Order = require('./models/Order');
-const Product = require('./models/Product');
-const User = require('./models/User');
+const Order = require('../models/Order');
+const Product = require('../models/Product');
+const User = require('../models/User');
 
-dotenv.config();
+dotenv.config({ path: '../.env' }); // Adjust path to point to your .env file
+
+// A helper function to get a random integer
+const getRandomInt = (min, max) => {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+};
 
 const seedOrders = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
-    console.log('MongoDB Connected');
+    console.log('✅ MongoDB Connected.');
 
-    // Get all products
-    const products = await Product.find();
-    if (products.length === 0) throw new Error('No products found. Seed products first.');
+    // Fetch all products and users from the database
+    const products = await Product.find({});
+    const users = await User.find({});
 
-    // Get all customers (role = 'customer')
-    let customers = await User.find({ role: 'customer' });
-
-    // If no customers, create some
-    if (customers.length === 0) {
-      customers = await User.insertMany([
-        { name: 'John Doe', email: 'john@test.com', password: '123456', role: 'customer' },
-        { name: 'Jane Smith', email: 'jane@test.com', password: '123456', role: 'customer' },
-        { name: 'Alice Brown', email: 'alice@test.com', password: '123456', role: 'customer' }
-      ]);
+    if (products.length === 0 || users.length === 0) {
+      console.log('⚠️ Please ensure you have products and users seeded first.');
+      process.exit(1);
     }
 
-    // Clear existing orders
+    // Clear existing orders to start fresh
     await Order.deleteMany({});
+    console.log('🧹 Cleared existing orders.');
 
     const ordersToCreate = [];
+    const statuses = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered'];
 
-    for (let i = 1; i <= 100; i++) {
-      const randomCustomer = customers[Math.floor(Math.random() * customers.length)];
+    // Create 100 sample orders
+    for (let i = 0; i < 100; i++) {
+      const randomUser = users[getRandomInt(0, users.length - 1)];
 
-      const numItems = Math.floor(Math.random() * 3) + 1; // 1-3 items
-      const items = [];
+      const numItems = getRandomInt(1, 4);
+      let items = [];
+      let totalAmount = 0;
 
       for (let j = 0; j < numItems; j++) {
-        const product = products[Math.floor(Math.random() * products.length)];
-        const quantity = Math.floor(Math.random() * 5) + 1; // 1-5 qty
-        items.push({
-          product: product._id,
-          quantity,
-          price: product.price
-        });
-      }
+        const randomProduct = products[getRandomInt(0, products.length - 1)];
+        const quantity = getRandomInt(1, 10);
+        const itemPrice = randomProduct.price;
 
-      const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        items.push({
+          product: randomProduct._id,
+          quantity: quantity,
+          price: itemPrice
+        });
+        totalAmount += itemPrice * quantity;
+      }
+      
+      const randomStatus = statuses[getRandomInt(0, statuses.length - 1)];
 
       ordersToCreate.push({
         orderNumber: `ORD${1000 + i}`,
-        user: randomCustomer._id,
-        items,
-        totalAmount,
-        status: ['Pending', 'Confirmed', 'Processing', 'Shipped'][Math.floor(Math.random() * 4)],
+        customer: randomUser._id,
+        items: items,
+        totalAmount: totalAmount,
+        status: randomStatus,
         shippingAddress: {
-          street: '123 Test Street',
-          city: 'TestCity',
-          state: 'TestState',
-          pincode: '123456',
-          phone: '9876543210'
+          street: `Random Street ${i + 1}`,
+          city: `Random City`,
+          state: `Random State`,
+          pincode: `12345${i % 10}`,
+          phone: `987654321${i % 10}`
         },
-        createdAt: new Date(Date.now() - Math.floor(Math.random() * 1000000000)) // random past date
+        createdAt: new Date(Date.now() - getRandomInt(1, 90) * 24 * 60 * 60 * 1000) // random date within the last 90 days
       });
     }
 
+    // Insert all the generated orders
     await Order.insertMany(ordersToCreate);
-    console.log('✅ 100 Orders seeded successfully!');
+    console.log(`✅ ${ordersToCreate.length} sample orders seeded successfully.`);
+
     process.exit(0);
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error('❌ Error seeding orders:', error);
     process.exit(1);
   }
 };

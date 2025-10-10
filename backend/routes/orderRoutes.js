@@ -264,6 +264,24 @@ router.patch('/:id/status', protect, authorize('admin', 'warehouse'), async (req
       }
     }
 
+    // If delivered, record demand history for AI training
+    if (status === 'Delivered') {
+        for (const item of order.items) {
+            // Ensure you have the DemandHistory model imported at the top
+            await DemandHistory.create({
+                product: item.product,
+                date: new Date(),
+                quantity: item.quantity,
+                price: item.price,
+                // You may need to fetch the warehouse from the product
+                // This assumes the product schema has a 'warehouse' field
+                warehouse: item.product.warehouse, 
+                season: getCurrentSeason(),
+                dayOfWeek: new Date().toLocaleString('en-US', { weekday: 'long' }),
+                isHoliday: false // You can add logic to determine this
+            });
+        }
+    }
     order.status = status;
     await order.save();
 

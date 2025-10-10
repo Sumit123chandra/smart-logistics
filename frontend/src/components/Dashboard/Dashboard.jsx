@@ -1,10 +1,18 @@
 // File: frontend/src/components/Dashboard/Dashboard.jsx
-// Updated version with Inventory integration
+// Final corrected version with all pages integrated
 
 import { useState, useEffect } from 'react';
-import { Package, ShoppingCart, Truck, AlertTriangle, TrendingUp, BarChart3, LogOut, Menu, X } from 'lucide-react';
+import { Package, ShoppingCart, Truck, AlertTriangle, TrendingUp, BarChart3, LogOut, Menu, X, LayoutDashboard } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import axios from 'axios';
+
+// Import all page components
 import InventoryPage from '../Inventory/InventoryPage';
 import OrdersPage from '../Orders/OrdersPage';
+import AnalyticsPage from '../Analytics/AnalyticsPage';
+// You will also need to import the DeliveryPage once you create it
+// import DeliveryPage from '../Delivery/DeliveryPage';
+import DeliveriesPage from '../Deliveries/DeliveriesPage';
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -270,17 +278,23 @@ export default function Dashboard() {
 
           {activeTab === 'orders' && <OrdersPage />}
 
-          {activeTab !== 'overview' && activeTab !== 'inventory' && activeTab !== 'orders' && (
+          {activeTab === 'analytics' && <AnalyticsPage />}
+
+          {/* {activeTab === 'deliveries' && <DeliveryPage />} */}
+
+          {activeTab === 'deliveries' && <DeliveriesPage />}
+
+          {!['overview', 'inventory', 'orders', 'deliveries', 'analytics'].includes(activeTab) && (
     <div className="bg-white rounded-xl shadow-sm p-8 text-center">
       <Package className="w-16 h-16 text-gray-400 mx-auto mb-4" />
       <h3 className="text-xl font-semibold text-gray-900 mb-2">
-        {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Section
+        Coming Soon
       </h3>
       <p className="text-gray-600">
-        This section will contain {activeTab} management interface
+        This section is under development
       </p>
     </div>
-          )}
+  )}
         </main>
       </div>
     </div>
